@@ -1,0 +1,5 @@
+# Raw downloads stay on your computer
+data/raw/
+export/
+*.zip
+.DS_Store

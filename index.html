@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Running</title>
+<link rel="stylesheet" href="styles.css">
+<script src="data/site.js"></script>
+<script src="data/activities.js"></script>
+<script src="photos.js"></script>
+<script src="data/states.js"></script>
+<script src="data/us-map.js"></script>
+<script src="data/majors.js"></script>
+<script src="data/plan.js"></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#top">Run Log</a>
+    <nav aria-label="Sections">
+      <a href="#year" id="nav-year">2026</a>
+      <a href="#states">States</a>
+      <a href="#majors">Majors</a>
+      <a href="#plan">2027</a>
+      <a href="#halves">Halves</a>
+      <a href="#records" id="nav-records">Records</a>
+      <a href="#training">Training</a>
+      <a href="#shoes">Shoes</a>
+      <a href="#photos" id="nav-photos">Photos</a>
+      <a href="#log">Log</a>
+    </nav>
+    <div class="pill" role="group" aria-label="Units">
+      <button data-units="mi">mi</button><button data-units="km">km</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero wrap">
+  <div class="hero-text">
+    <h1 class="display giant">Running</h1>
+    <a class="ig" id="ig" href="#" rel="noopener" target="_blank" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg><span id="ig-handle"></span></a>
+    <p class="hero-copy" id="hero-copy"></p>
+    <div class="stat-row" id="hero-stats"></div>
+    <p class="latest" id="latest"></p>
+    <p class="fresh" id="fresh" role="status"></p>
+  </div>
+  <div class="hero-art">
+    <img class="hero-photo" id="hero-photo" src="photos/hero.svg" alt="Add your own photo">
+    <div class="bib hero-bib" id="hero-bib"></div>
+  </div>
+</section>
+
+<!-- YEAR -->
+<section class="band" id="year">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display" id="year-title">2026 so far</h2>
+      <p id="year-copy"></p>
+    </div>
+    <div class="stat-row big" id="year-stats"></div>
+    <div class="split">
+      <div>
+        <h3 class="label">Miles by month</h3>
+        <div class="chart" id="year-months"></div>
+      </div>
+      <div>
+        <h3 class="label">Highlights</h3>
+        <dl class="highlights" id="highlights"></dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATES -->
+<section class="band" id="states">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="display">50 states + DC, 13.1 at a time</h2><p id="states-copy"></p></div>
+    <div class="states-top">
+      <div class="states-count"><strong id="states-n">0</strong><span>/ 51</span><div class="wear big"><div id="states-bar"></div></div><p id="states-sub"></p></div>
+      <div class="usmap-wrap"><div class="usmap" id="tilemap" role="img" aria-label="Map of states with a half marathon done"></div><p class="map-tip" id="map-tip">Hover or tap a state.</p></div>
+    </div>
+    <h3 class="label">Race log</h3>
+    <ol class="race-log" id="race-log"></ol>
+  </div>
+</section>
+
+<!-- MAJORS -->
+<section class="band alt" id="majors">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="display">The majors</h2><p id="majors-copy"></p></div>
+    <div class="majors-top">
+      <div class="states-count"><strong id="majors-n">0</strong><span id="majors-of">/ 7</span></div>
+      <div class="rings" id="major-rings"></div>
+    </div>
+    <div class="bucket" id="bucket">
+      <h3 class="label">Bucket list marathons</h3>
+      <p class="bucket-copy" id="bucket-copy"></p>
+      <div class="majors-top">
+        <div class="states-count"><strong id="bucket-n">0</strong><span id="bucket-of">done</span></div>
+        <div class="rings bucket-rings" id="bucket-rings"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2027 PLAN -->
+<section class="band" id="plan">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="display" id="plan-title">2027, penciled in</h2><p id="plan-copy"></p></div>
+    <div class="plan-track" id="plan-track"></div>
+  </div>
+</section>
+
+<!-- HALVES -->
+<section class="band alt" id="halves">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display">Half marathon club</h2>
+      <p id="halves-copy"></p>
+    </div>
+    <div class="bibs" id="bibs"></div>
+  </div>
+</section>
+
+<!-- RECORDS -->
+<section class="band" id="records">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display">Personal bests</h2>
+      <p>Strava best efforts: the fastest stretch of each distance inside any run.</p>
+    </div>
+    <div class="scroll">
+      <table class="records">
+        <thead><tr><th>Distance</th><th>All time</th><th>Set on</th><th id="yr-head">2026 best</th><th>Set on</th></tr></thead>
+        <tbody id="pb"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ADDED UP -->
+<section class="band" id="added">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="display">Every run, added up</h2><p>The last 12 months of running, put in other terms.</p></div>
+    <div class="fun" id="fun"></div>
+  </div>
+</section>
+
+<!-- TRAINING -->
+<section class="band alt" id="training">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display">Training</h2>
+      <div class="pill right" role="group" aria-label="Chart range">
+        <button data-range="weeks">16 weeks</button><button data-range="months" class="on">12 months</button>
+      </div>
+    </div>
+    <div class="ccard">
+      <div class="ccard-head"><div><h3 id="vol-title">Miles per month, last 12 months</h3><p>Distance as bars, elevation gain as the line.</p></div>
+        <div class="legend"><span class="sw bar"></span><span id="vol-unit">Miles</span><span class="sw line"></span>Elevation</div></div>
+      <div id="vol-chart"></div>
+    </div>
+    <div class="ccard">
+      <div class="ccard-head"><div><h3 id="cum-title">Running total</h3><p id="cum-copy">Miles added up through the year.</p></div></div>
+      <div id="cum-chart"></div>
+    </div>
+    <div class="cgrid">
+      <div class="ccard">
+        <div class="ccard-head"><div><h3>Pace over time</h3><p id="pace-copy">Every run over a mile, with a 10-run average. Faster is higher.</p></div></div>
+        <div id="pace-chart"></div>
+      </div>
+      <div class="ccard">
+        <div class="ccard-head"><div><h3>Which days I run</h3><p>Runs on each day of the week, last 12 months.</p></div></div>
+        <div id="dow-chart"></div>
+      </div>
+    </div>
+    <div class="ccard">
+      <div class="ccard-head"><div><h3>How far, how often</h3><p>Number of runs at each distance, last 12 months.</p></div></div>
+      <div id="hist-chart"></div>
+    </div>
+    <p class="note" id="train-note" style="margin-top:1rem"></p>
+    <div class="by-sport" id="by-sport"></div>
+  </div>
+</section>
+
+<!-- SHOES -->
+<section class="band" id="shoes">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="display">The shoe rack</h2><p id="shoes-copy"></p></div>
+    <h3 class="label">In the rotation</h3>
+    <div class="shoes" id="shoe-cards"></div>
+    <div class="split even">
+      <div>
+        <h3 class="label">Retired, by lifetime miles</h3>
+        <ol class="retired" id="retired"></ol>
+      </div>
+      <div>
+        <h3 class="label">Miles by brand, all time</h3>
+        <div id="brands"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PHOTOS -->
+<section class="band" id="photos">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="display">On the course</h2><p>Miles worth remembering.</p></div>
+    <div class="photos" id="photo-grid"></div>
+  </div>
+</section>
+
+<!-- LOG -->
+<section class="band alt" id="log">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="display">The log</h2><p>Every activity in the data. Filter by sport, dates, or name.</p></div>
+    <form class="filters" onsubmit="return false">
+      <label>Sport <select id="f-sport"></select></label>
+      <label>From <input type="date" id="f-from"></label>
+      <label>To <input type="date" id="f-to"></label>
+      <label class="grow">Search <input type="search" id="f-q" placeholder="Name contains..."></label>
+      <button type="button" id="f-reset" class="ghost">Reset</button>
+    </form>
+    <div class="stat-row small" id="hist-cards"></div>
+    <div class="scroll">
+      <table class="log">
+        <thead><tr><th>Date</th><th>Activity</th><th>Sport</th><th class="num">Distance</th><th class="num">Moving time</th><th class="num">Pace / speed</th><th class="num">Elevation</th></tr></thead>
+        <tbody id="hist"></tbody>
+      </table>
+    </div>
+    <button id="hist-more" class="ghost wide" hidden>Show more</button>
+  </div>
+</section>
+
+
+</main>
+<footer class="foot wrap">
+  <p>Made with <a href="https://github.com/machine230/run-log" rel="noopener">Run Log</a>. Data from Strava. Not affiliated with Strava. US map shapes by Heitordp on <a href="https://commons.wikimedia.org/wiki/File:Blank_US_Map_(states_only).svg" rel="noopener">Wikimedia Commons</a> (public domain). No maps, routes, or start and end points are stored.</p>
+</footer>
+</body>
+</html>
