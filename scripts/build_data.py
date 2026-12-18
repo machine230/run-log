@@ -20,6 +20,24 @@ OUT = os.path.join(ROOT, "data", "activities.js")
 META = os.path.join(RAW, "meta.json")  # optional: {"coverage_start": "...", "fetched_at": "..."}
 
 
+STATES = {"Alabama":"AL","Alaska":"AK","Arizona":"AZ","Arkansas":"AR","California":"CA","Colorado":"CO","Connecticut":"CT","Delaware":"DE","District of Columbia":"DC","Florida":"FL","Georgia":"GA","Hawaii":"HI","Idaho":"ID","Illinois":"IL","Indiana":"IN","Iowa":"IA","Kansas":"KS","Kentucky":"KY","Louisiana":"LA","Maine":"ME","Maryland":"MD","Massachusetts":"MA","Michigan":"MI","Minnesota":"MN","Mississippi":"MS","Missouri":"MO","Montana":"MT","Nebraska":"NE","Nevada":"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND","Ohio":"OH","Oklahoma":"OK","Oregon":"OR","Pennsylvania":"PA","Rhode Island":"RI","South Carolina":"SC","South Dakota":"SD","Tennessee":"TN","Texas":"TX","Utah":"UT","Vermont":"VT","Virginia":"VA","Washington":"WA","West Virginia":"WV","Wisconsin":"WI","Wyoming":"WY"}
+HALF_M = 20990
+
+
+def state_of(a):
+    """Two-letter US state for half-marathon-length runs only. Nothing finer is kept."""
+    if (a.get("summary", {}).get("distance") or 0) < HALF_M:
+        return None
+    loc = a.get("location_summary") or ""
+    if "District of Columbia" in loc:
+        return "DC"
+    return STATES.get(loc.split(",")[-1].strip())
+
+
+NO_TITLE = set()  # activity IDs whose bib in the half marathon club shows no title
+HALF_EXTRAS = set()  # activity IDs to show in the half marathon club even when older than 12 months
+
+
 def normalize(a):
     s = a.get("summary", {})
     has_gps = bool(a.get("location_summary"))
@@ -44,11 +62,18 @@ def normalize(a):
         "prs": s.get("pr_count", 0),
         "manual": manual,
         "indoor": (not has_gps) and not manual,
+        "half": str(a["id"]) in HALF_EXTRAS,
+        "notitle": str(a["id"]) in NO_TITLE,
+        "state": state_of(a),
     }
 
 
 def main():
     acts = {}
+    if os.path.exists(META):
+        _m = json.load(open(META))
+        HALF_EXTRAS.update(str(x) for x in _m.get("half_extras", []))
+        NO_TITLE.update(str(x) for x in _m.get("half_no_title", []))
     files = [p for p in sorted(glob.glob(os.path.join(RAW, "*.json"))) if not p.endswith(("meta.json", "best_efforts.json", "gear.json"))]
     for path in files:
         if path.endswith("meta.json"):

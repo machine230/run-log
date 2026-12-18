@@ -161,6 +161,17 @@ function longestStreak(runs) {
   }
   return best;
 }
+// Compare this year with last year up to the same date, once the data covers all of last year.
+function yearCompare(miles, unitWord) {
+  const cover = META?.coverage_start ? parseLocal(META.coverage_start) : null;
+  if (!cover || cover > new Date(YEAR - 1, 0, 1)) return [];
+  const now = new Date(), same = new Date(YEAR - 1, now.getMonth(), now.getDate(), 23, 59, 59);
+  const prev = sum(runsOf(all).filter(a => a.d.getFullYear() === YEAR - 1 && a.d <= same), a => a.distance_m);
+  const diff = miles - prev;
+  return [" ", el("span", { class: diff >= 0 ? "up" : "down" },
+    `${whole(Math.abs(diff))} ${unitWord} ${diff >= 0 ? "ahead of" : "behind"} ${YEAR - 1}`), ` at this point (${whole(prev)} ${unitWord} by ${fmtDate(same, { month: "short", day: "numeric" })} last year).`];
+}
+
 function renderYear() {
   $("nav-year").textContent = YEAR; $("year-title").textContent = `${YEAR} so far`;
   const ytdAll = all.filter(a => a.d.getFullYear() === YEAR), runs = runsOf(ytdAll);
@@ -168,7 +179,8 @@ function renderYear() {
   const weeks = Math.max(1, (Date.now() - new Date(YEAR, 0, 1)) / (7 * 864e5));
   const unitWord = units === "mi" ? "miles" : "km";
   $("year-copy").replaceChildren(el("b", {}, `${whole(miles)} ${unitWord} in ${runs.length} runs`),
-    ` so far this year. That is about `, el("span", { class: "up" }, `${(distNum(miles) / weeks).toFixed(1)} ${unitWord} a week`), ".");
+    ` so far this year. That is about `, el("span", { class: "up" }, `${(distNum(miles) / weeks).toFixed(1)} ${unitWord} a week`), ".",
+    ...yearCompare(miles, unitWord));
   const gps = runs.filter(a => a.elev_m != null);
   $("year-stats").replaceChildren(
     stat(unitWord, whole(miles)), stat("runs", runs.length), stat("hours running", hours(sum(runs, a => a.moving_s))),
@@ -205,8 +217,21 @@ const TILES = { AK:[0,0], ME:[0,10], VT:[1,9], NH:[1,10], WA:[2,0], ID:[2,1], MT
   OR:[3,0], NV:[3,1], WY:[3,2], SD:[3,3], IA:[3,4], IN:[3,5], OH:[3,6], PA:[3,7], NJ:[3,8], CT:[3,9], CA:[4,0], UT:[4,1], CO:[4,2], NE:[4,3], MO:[4,4], KY:[4,5], WV:[4,6], VA:[4,7], MD:[4,8], DE:[4,9],
   AZ:[5,1], NM:[5,2], KS:[5,3], AR:[5,4], TN:[5,5], NC:[5,6], SC:[5,7], DC:[5,8], OK:[6,3], LA:[6,4], MS:[6,5], AL:[6,6], GA:[6,7], HI:[7,0], TX:[7,3], FL:[7,8] };
 const STATE_NAMES = { AK:"Alaska", AL:"Alabama", AR:"Arkansas", AZ:"Arizona", CA:"California", CO:"Colorado", CT:"Connecticut", DC:"Washington DC", DE:"Delaware", FL:"Florida", GA:"Georgia", HI:"Hawaii", IA:"Iowa", ID:"Idaho", IL:"Illinois", IN:"Indiana", KS:"Kansas", KY:"Kentucky", LA:"Louisiana", MA:"Massachusetts", MD:"Maryland", ME:"Maine", MI:"Michigan", MN:"Minnesota", MO:"Missouri", MS:"Mississippi", MT:"Montana", NC:"North Carolina", ND:"North Dakota", NE:"Nebraska", NH:"New Hampshire", NJ:"New Jersey", NM:"New Mexico", NV:"Nevada", NY:"New York", OH:"Ohio", OK:"Oklahoma", OR:"Oregon", PA:"Pennsylvania", RI:"Rhode Island", SC:"South Carolina", SD:"South Dakota", TN:"Tennessee", TX:"Texas", UT:"Utah", VA:"Virginia", VT:"Vermont", WA:"Washington", WI:"Wisconsin", WV:"West Virginia", WY:"Wyoming" };
+// Half races by state: the hand list in data/states.js, plus any 13.1+ mi run that
+// Strava places in a state the list doesn't have yet.
+function stateRaces() {
+  const list = (window.HALF_STATES || []).slice();
+  const have = new Set(list.map(r => r.state));
+  for (const a of runsOf(all).filter(a => a.state && a.distance_m >= HALF_M).sort((x, y) => x.d - y.d)) {
+    if (have.has(a.state)) continue;
+    have.add(a.state);
+    list.push({ state: a.state, race: isGeneric(a.name) ? "Half marathon distance" : a.name, date: isoDay(a.d), time: clock(a.moving_s), official: false });
+  }
+  return list.sort((a, b) => a.date.localeCompare(b.date));
+}
+
 function renderStates() {
-  const races = (window.HALF_STATES || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const races = stateRaces();
   if (!races.length) { $("states").hidden = true; return; }
   const by = new Map();
   for (const r of races) { if (!by.has(r.state)) by.set(r.state, []); by.get(r.state).push(r); }
@@ -254,10 +279,27 @@ function renderStates() {
 
 // ---------- half marathon bibs ----------
 function renderHalves() {
-  const halves = runsOf(last365(all)).filter(a => a.distance_m >= HALF_M).sort((a, b) => a.d - b.d);
-  $("halves-copy").replaceChildren(el("b", {}, `${halves.length} runs of 13.1 miles or more`), " in the last 12 months. Races and long training days both count. Time shown is moving time.");
-  $("bibs").replaceChildren(...halves.map((a, i) => el("div", { class: "bib" },
-    el("div", { class: "bib-top", style: `--c:${BIB_COLORS[i % BIB_COLORS.length]}` }, isGeneric(a.name) ? "Half marathon distance" : a.name),
+  const recent = new Set(runsOf(last365(all)).filter(a => a.distance_m >= HALF_M));
+  const extra = runsOf(all).filter(a => a.half && !recent.has(a));
+  const halves = [...recent, ...extra].sort((a, b) => a.d - b.d);
+  const shown = halves.filter(a => !a.notitle), hidden = halves.length - shown.length;
+  const yrHalves = shown.filter(a => a.d.getFullYear() === YEAR).length;
+  $("halves-copy").replaceChildren(el("b", {}, `Ran ${yrHalves} half${yrHalves === 1 ? "" : "s"} in ${YEAR}.`));
+  const hs = $("halves-stats");
+  if (hs) {
+    hs.hidden = !halves.length;
+    if (halves.length) {
+      const tot = sum(halves, a => a.moving_s), totD = sum(halves, a => a.distance_m);
+      const fastest = halves.reduce((b, a) => (a.moving_s < b.moving_s ? a : b));
+      const secPerM = tot / totD; // average pace over all the miles actually run
+      hs.replaceChildren(
+        stat("average half time", clock(secPerM * 21097.5), `13.1 mi at average pace, ${halves.length} halves`),
+        stat("average pace", paceStr(secPerM * unitM(), false), `per ${units}, over ${dist(totD, 1)}`),
+        stat("fastest", clock(fastest.moving_s), fmtDate(fastest.d, { month: "short", day: "numeric" })));
+    }
+  }
+  $("bibs").replaceChildren(...shown.map((a, i) => el("div", { class: "bib" },
+    el("div", { class: "bib-top", style: `--c:${BIB_COLORS[i % BIB_COLORS.length]}` }, a.notitle ? "\u00a0" : isGeneric(a.name) ? "Half marathon distance" : a.name),
     el("div", { class: "bib-num" }, clock(a.moving_s)),
     el("div", { class: "bib-sub" }, "moving time"),
     el("div", { class: "bib-meta" }, `${dist(a.distance_m, 2)}, ${fmtDate(a.d, { weekday: "short", month: "short", day: "numeric" })}`,
@@ -351,23 +393,43 @@ function volumeChart() {
 
 function cumulativeChart() {
   const runs = runsOf(all).filter(a => a.d.getFullYear() === YEAR).sort((a, b) => a.d - b.d);
-  const W = narrow() ? 400 : 760, H = narrow() ? 250 : 300, L = 40, R = narrow() ? 60 : 70, T = 14, B = 30, iw = W - L - R, ih = H - T - B;
+  const W = narrow() ? 400 : 760, H = narrow() ? 250 : 300, L = 40, R = narrow() ? 78 : 100, T = 14, B = 30, iw = W - L - R, ih = H - T - B;
   const start = new Date(YEAR, 0, 1), end = new Date(YEAR + 1, 0, 1), span = end - start;
   let tot = 0; const pts = [[L, T + ih]];
-  const total = distNum(sum(runs, a => a.distance_m)), yMax = niceMax(total * 1.08);
+  const total = distNum(sum(runs, a => a.distance_m));
+  // past years: weekly totals saved from Strava, plus any runs the site has for that year
+  const meta = window.STRAVA_META || {}, from = meta.coverage_start ? new Date(meta.coverage_start) : new Date(0);
+  const weeks = JSON.parse(JSON.stringify(meta.past_weeks || {}));
+  for (const a of runsOf(all)) {
+    const y = a.d.getFullYear(); if (y >= YEAR || a.d < from) continue;
+    const w = Math.min(52, Math.floor((a.d - new Date(y, 0, 1)) / (7 * 864e5)));
+    (weeks[y] = weeks[y] || Array(53).fill(0))[w] += a.distance_m;
+  }
+  const past = Object.entries(weeks).filter(([y]) => +y < YEAR).map(([y, w]) => { let c = 0; return { y, cum: w.map(v => (c += distNum(v))) }; });
+  const best = Math.max(0, ...past.map(p => p.cum[52])), top = Math.max(total, best) * 1.05, yMax = top > 500 ? Math.ceil(top / 200) * 200 : niceMax(top);
+  const close = p => p.cum[52] >= 0.9 * Math.max(total, best);
   for (const a of runs) { tot += distNum(a.distance_m); pts.push([L + ((a.d - start) / span) * iw, T + ih - (tot / yMax) * ih]); }
   const svg = frame(W, H);
-  svg.append(s("defs", {}, s("linearGradient", { id: "cumfill", x1: 0, x2: 0, y1: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#ff6a3d", "stop-opacity": "0.35" }), s("stop", { offset: "1", "stop-color": "#ff6a3d", "stop-opacity": "0" }))));
+  svg.append(s("defs", {}, s("linearGradient", { id: "cumfill", x1: 0, x2: 0, y1: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#ff6a3d", "stop-opacity": "0.18" }), s("stop", { offset: "1", "stop-color": "#ff6a3d", "stop-opacity": "0" }))));
   for (const t of ticks(yMax)) { const y = T + ih - (t / yMax) * ih; svg.append(s("line", { x1: L, x2: W - R, y1: y, y2: y, class: "grid" }), s("text", { x: L - 8, y: y + 4, class: "ax", "text-anchor": "end" }, compact(t))); }
   MONTHS.forEach((m, i) => { if (narrow() && i % 2) return; const x = L + ((new Date(YEAR, i, 1) - start) / span) * iw; svg.append(s("text", { x: x + 4, y: H - 10, class: "ax" }, m)); });
   // even-pace line: what the same total would look like spread evenly over the year so far
   const nowX = L + ((Math.min(Date.now(), end) - start) / span) * iw, last = pts[pts.length - 1];
   svg.append(s("line", { x1: L, y1: T + ih, x2: nowX, y2: last[1], class: "even" }));
+  const labels = [];
+  for (const p of past.sort((x, y) => x.cum[52] - y.cum[52])) {
+    const xy = p.cum.map((v, k) => [L + (Math.min(365, (k + 1) * 7) / 365) * iw, T + ih - (v / yMax) * ih]);
+    svg.append(tip(s("path", { d: `M${L},${T + ih} ` + xy.map(q => `L${q[0]},${q[1]}`).join(" "), class: close(p) ? "pyear near" : "pyear" }), `${p.y}: ${Math.round(p.cum[52]).toLocaleString()} ${units}`));
+    labels.push({ y: xy[52][1], t: `${p.y} · ${compact(Math.round(p.cum[52]))}`, near: close(p) });
+  }
+  labels.push({ y: pts[pts.length - 1][1], t: `${YEAR} · ${Math.round(total).toLocaleString()} ${units}`, cur: true });
+  labels.sort((p, q) => p.y - q.y).forEach((l, i, arr) => { if (i && l.y - arr[i - 1].y < 13) l.y = arr[i - 1].y + 13; });
+  labels.forEach(l => svg.append(s("text", { x: W - R + 8, y: l.y + 4, class: l.cur ? "plabel cur" : l.near ? "plabel near" : "plabel" }, l.t)));
   const path = pts.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join(" ");
   svg.append(s("path", { d: `${path} L${last[0]},${T + ih} Z`, fill: "url(#cumfill)" }), s("path", { d: path, class: "cline" }),
-    s("circle", { cx: last[0], cy: last[1], r: 5, class: "cdot" }), s("text", { x: last[0] + 10, y: last[1] + 5, class: "clabel" }, `${Math.round(total).toLocaleString()} ${units}`));
+    s("circle", { cx: last[0], cy: last[1], r: 5, class: "cdot" }));
   $("cum-title").textContent = `Running total, ${YEAR}`;
-  $("cum-copy").textContent = `${units === "mi" ? "Miles" : "Kilometers"} added up through the year. The dashed line is the same total at an even pace, so flat stretches and steep climbs stand out.`;
+  $("cum-copy").textContent = `${units === "mi" ? "Miles" : "Kilometers"} added up through the year, with every year since ${past.length ? Math.min(...past.map(p => +p.y)) : YEAR} in grey. Lighter grey years came close to this one. The dashed line is ${YEAR} at an even pace.`;
   $("cum-chart").replaceChildren(svg);
 }
 
@@ -424,12 +486,17 @@ function distHistogram() {
 }
 
 function renderFun() {
-  const runs = last365(runsOf(all)), mi = sum(runs, a => a.distance_m) / M_PER_MI, ft = sum(runs.filter(a => a.elev_m != null), a => a.elev_m) * FT_PER_M;
+  // All time: fixed totals for runs before the site's data starts, plus every run since.
+  const meta = window.STRAVA_META || {}, pre = meta.pre_totals || { distance_m: 0, moving_s: 0, elev_m: 0 };
+  const from = meta.coverage_start ? new Date(meta.coverage_start) : new Date(0);
+  const runs = runsOf(all).filter(a => a.d >= from);
+  const m = pre.distance_m + sum(runs, a => a.distance_m), mi = m / M_PER_MI;
+  const ft = (pre.elev_m + sum(runs.filter(a => a.elev_m != null), a => a.elev_m)) * FT_PER_M;
   const items = [
-    [(mi / 26.2).toFixed(1), "marathons' worth of running in 12 months"],
-    [Math.round(sum(runs, a => a.distance_m) / 400).toLocaleString(), "laps of a 400 m track"],
-    [(ft / 29032).toFixed(2), "times up Mount Everest, counting GPS elevation only"],
-    [(sum(runs, a => a.moving_s) / 86400).toFixed(1), "days spent actually moving"],
+    [Math.round(mi / 26.2).toLocaleString(), "marathons' worth of running, counting every mile ever logged"],
+    [(mi / 2853).toFixed(1), el("span", {}, "trips from Seattle to New York, at ", el("b", {}, "2,853 miles"), " each")],
+    [(ft / 29032).toFixed(1), "climbs of Everest, measured in total elevation gain"],
+    [((pre.moving_s + sum(runs, a => a.moving_s)) / 86400).toFixed(1), "days spent actually moving, start to stop"],
   ];
   $("fun").replaceChildren(...items.map(([n, t]) => el("div", { class: "fun-item" }, el("strong", {}, n), el("p", {}, t))));
 }
@@ -454,7 +521,6 @@ function renderShoes() {
   const sec = $("shoes");
   if (!SHOES || !SHOES.shoes.length) { sec.hidden = true; return; }
   const list = SHOES.shoes, active = list.filter(x => !x.retired).sort((a, b) => b.distance_m - a.distance_m);
-  const retired = list.filter(x => x.retired).sort((a, b) => b.distance_m - a.distance_m);
   const total = sum(list, x => x.distance_m), yr = last365(runsOf(all));
   $("shoes-copy").replaceChildren(el("b", {}, `${list.length} pairs and ${whole(total)} ${units === "mi" ? "miles" : "km"}`),
     ` logged on Strava. ${active.length} pairs are in the rotation right now.`);
@@ -472,7 +538,6 @@ function renderShoes() {
       el("div", { class: "shoe-meta" }, pct >= 100 ? `Past ${SHOE_LIFE_MI} mi. Time to think about a new pair.` : `${Math.round(pct)}% of a ${SHOE_LIFE_MI} mi life`),
       el("div", { class: "shoe-meta" }, used.length ? `${used.length} runs in 12 months · last on ${fmtDate(lastUse.d, { month: "short", day: "numeric" })}` : "No runs in the last 12 months"));
   }));
-  $("retired").replaceChildren(...retired.map(x => el("li", {}, el("span", {}, el("b", {}, `${x.brand} ${x.model}`), x.nickname && !x.model.toLowerCase().includes(x.nickname.toLowerCase()) && x.nickname.toLowerCase() !== x.brand.toLowerCase() ? el("small", {}, ` "${x.nickname}"`) : null), el("em", {}, `${whole(x.distance_m)} ${units}`))));
   const by = new Map();
   for (const x of list) { const g = by.get(x.brand) || { n: 0, m: 0 }; g.n++; g.m += x.distance_m; by.set(x.brand, g); }
   const rows = [...by].sort((a, b) => b[1].m - a[1].m), max = rows[0][1].m;
@@ -493,8 +558,8 @@ function historyRows() {
   });
 }
 function renderHistory() {
-  const rows = historyRows(), withE = rows.filter(a => a.elev_m != null);
-  $("hist-cards").replaceChildren(stat("activities", rows.length.toLocaleString()), stat("distance", dist(sum(rows, a => a.distance_m))),
+  const rows = historyRows().slice(0, 50), withE = rows.filter(a => a.elev_m != null);
+  $("hist-cards").replaceChildren(stat($("f-sport").value === "__run" ? "runs" : "activities", rows.length.toLocaleString()), stat("distance", dist(sum(rows, a => a.distance_m))),
     stat("moving time", hms(sum(rows, a => a.moving_s))), stat("elevation", elev(sum(withE, a => a.elev_m)) || "n/a", `${withE.length} with GPS`));
   const body = rows.slice(0, histLimit).map(a => {
     const tags = [];
@@ -510,14 +575,13 @@ function renderHistory() {
   });
   if (!rows.length) body.push(el("tr", {}, el("td", { colspan: "7" }, "No activities match these filters.")));
   $("hist").replaceChildren(...body);
-  $("hist-more").hidden = rows.length <= histLimit;
-  $("hist-more").textContent = `Show more (${(rows.length - histLimit).toLocaleString()} left)`;
+
 }
 function fillSportFilter() {
-  const sel = $("f-sport"), keep = sel.value;
+  const sel = $("f-sport"), keep = sel.options.length ? sel.value : "__run";
   sel.replaceChildren(el("option", { value: "" }, "All sports"), el("option", { value: "__run" }, "All running"),
     ...[...new Set(all.map(a => a.type))].sort().map(t => el("option", { value: t }, niceType(t))));
-  sel.value = [...sel.options].some(o => o.value === keep) ? keep : "";
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : "__run";
 }
 
 // ---------- data ----------
@@ -628,12 +692,60 @@ function renderMajors() {
   }
 }
 
+// ---------- year goals (data/goals.js) ----------
+function goalRing(pct, big, small, label, sub, done, mark = null, behind = false) {
+  const r = 42, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, pct));
+  const ang = mark != null ? mark * 2 * Math.PI - Math.PI / 2 : 0;
+  const tick = mark != null ? s("line", { x1: 50 + 36 * Math.cos(ang), y1: 50 + 36 * Math.sin(ang), x2: 50 + 48 * Math.cos(ang), y2: 50 + 48 * Math.sin(ang), class: "goal-tick" }, s("title", {}, "where you should be today")) : null;
+  return el("div", { class: `goal${done ? " done" : ""}${behind ? " behind" : ""}` },
+    s("svg", { viewBox: "0 0 100 100", class: "goal-svg" },
+      s("circle", { cx: 50, cy: 50, r, class: "goal-bg" }),
+      p > 0 ? s("circle", { cx: 50, cy: 50, r, class: "goal-fg", "stroke-dasharray": `${c * p} ${c}`, transform: "rotate(-90 50 50)" }) : null,
+      s("text", { x: 50, y: small ? 50 : 57, class: "goal-big" }, big),
+      small ? s("text", { x: 50, y: 66, class: "goal-small" }, small) : null, tick),
+    el("b", {}, label), el("small", {}, sub));
+}
+function renderGoals() {
+  const G = window.YEAR_GOALS, box = $("year-goals");
+  if (!box) return;
+  if (!G) { box.hidden = true; return; }
+  const yr = all.filter(a => a.d.getFullYear() === G.year), runs = runsOf(yr);
+  const started = YEAR >= G.year, out = [];
+  if (G.miles) {
+    const mi = sum(runs, a => a.distance_m) / M_PER_MI;
+    const s0 = new Date(G.year, 0, 1), e0 = new Date(G.year + 1, 0, 1), now = new Date();
+    const frac = Math.max(0, Math.min(1, (now - s0) / (e0 - s0)));
+    const perWeek = G.miles / ((e0 - s0) / (7 * 864e5)), diff = mi - G.miles * frac;
+    const sub = !started ? `${perWeek.toFixed(1)} mi a week`
+      : frac >= 1 ? (mi >= G.miles ? "goal reached" : `${Math.round(G.miles - mi).toLocaleString()} short`)
+      : `${Math.round(Math.abs(diff)).toLocaleString()} mi ${diff >= 0 ? "ahead of" : "behind"} pace`;
+    out.push(goalRing(mi / G.miles, Math.round(mi).toLocaleString(), `/ ${G.miles.toLocaleString()}`, `${G.miles.toLocaleString()} miles`, sub, mi >= G.miles, started && frac < 1 ? frac : null, started && frac < 1 && diff < 0));
+  }
+  if (G.marathon) {
+    const m = runs.filter(a => a.distance_m >= 42000).sort((x, y) => x.d - y.d)[0];
+    out.push(goalRing(m ? 1 : 0, m ? "✓" : "26.2", null, "First marathon", m ? `${clock(m.moving_s)}, ${fmtDate(m.d, { month: "short", day: "numeric" })}` : "not yet", !!m));
+  }
+  if (G.trail_months) {
+    const months = new Set(yr.filter(a => a.type === "TrailRun").map(a => a.d.getMonth()));
+    out.push(goalRing(months.size / G.trail_months, String(months.size), `/ ${G.trail_months}`, "Trail run a month", `${months.size} month${months.size === 1 ? "" : "s"} so far`, months.size >= G.trail_months));
+  }
+  if (G.new_states) {
+    const races = stateRaces(), start = `${G.year}-01-01`;
+    const before = new Set(races.filter(r => r.date < start).map(r => r.state));
+    const fresh = [...new Set(races.filter(r => r.date.startsWith(String(G.year)) && !before.has(r.state)).map(r => r.state))];
+    out.push(goalRing(fresh.length / G.new_states, String(fresh.length), `/ ${G.new_states}`, "Halves in new states", fresh.length ? fresh.join(", ") : "none yet", fresh.length >= G.new_states));
+  }
+  box.hidden = false;
+  box.replaceChildren(el("h3", { class: "label" }, `${G.year} goals`), el("div", { class: "goal-row" }, ...out));
+}
+
 // ---------- 2027 plan ----------
 function renderPlan() {
   const P = window.PLAN || { year: 2027, races: window.PLAN_2027 || [] };
   const list = (P.races || []).slice().sort((a, b) => a.month - b.month);
-  if (!list.length) { $("plan").hidden = true; return; }
+  if (!list.length) { $("plan").hidden = true; if ($("nav-plan")) $("nav-plan").hidden = true; return; }
   if ($("plan-title")) $("plan-title").textContent = `${P.year}, penciled in`;
+  if ($("nav-plan")) $("nav-plan").textContent = P.year;
   const booked = list.filter(r => r.status === "booked").length;
   $("plan-copy").replaceChildren("Races I'm thinking about for next year. ",
     el("b", {}, booked ? `${booked} booked.` : "Nothing is booked yet."), " More may get added.");
@@ -664,12 +776,11 @@ function renderSite() {
 
 function renderAll() {
   document.querySelectorAll("[data-units]").forEach(b => b.classList.toggle("on", b.dataset.units === units));
-  renderSite(); renderHero(); renderYear(); renderStates(); renderMajors(); renderPlan(); renderHalves(); renderRecords(); renderTraining(); renderShoes(); fillSportFilter(); renderHistory();
+  renderSite(); renderHero(); renderYear(); renderStates(); renderMajors(); renderPlan(); renderGoals(); renderHalves(); renderRecords(); renderTraining(); renderShoes(); fillSportFilter(); renderHistory();
 }
 document.querySelectorAll("[data-units]").forEach(b => b.addEventListener("click", () => { units = b.dataset.units; localStorage.setItem(UNIT_KEY, units); renderAll(); }));
 for (const id of ["f-sport", "f-from", "f-to", "f-q"]) $(id).addEventListener("input", () => { histLimit = 50; renderHistory(); });
-$("f-reset").addEventListener("click", () => { ["f-sport", "f-from", "f-to", "f-q"].forEach(id => ($(id).value = "")); histLimit = 50; renderHistory(); });
-$("hist-more").addEventListener("click", () => { histLimit += 50; renderHistory(); });
+$("f-reset").addEventListener("click", () => { ["f-from", "f-to", "f-q"].forEach(id => ($(id).value = "")); $("f-sport").value = "__run"; renderHistory(); });
 $("csv") && $("csv").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
   try {

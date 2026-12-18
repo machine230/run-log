@@ -333,3 +333,41 @@ th { color: var(--muted); font-weight: 500; font-size: 0.8rem; border-bottom: 2p
 }
 .plan-item.planned .plan-dot { border-style: solid; }
 .plan-item.planned .plan-card { border-style: solid; }
+
+/* nav category group */
+nav { align-items: center; }
+.nav-group { display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.15rem 0.7rem; border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+.nav-group .nav-cat { color: var(--accent2); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* goals intro band */
+.goals-head { padding: 3rem 0 2.2rem; background: radial-gradient(ellipse at 15% 0%, rgba(255,106,61,0.16), transparent 60%), var(--bg); }
+.goals-head h2 { font-size: clamp(3rem, 8vw, 5.5rem); margin: 0; }
+.goals-head p { color: var(--muted); margin: 0.4rem 0 1rem; }
+.goal-chips { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.goal-chips a { padding: 0.45rem 0.95rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+.goal-chips a:hover { border-color: var(--accent); color: var(--accent); }
+.halves-stats { margin-bottom: 2rem; grid-template-columns: repeat(3, 1fr) !important; }
+.down { color: var(--accent2); font-weight: 700; }
+
+/* year goal rings */
+.year-goals { margin: 0 0 2.4rem; }
+.goal-row { display: grid; grid-template-columns: repeat(4, minmax(0, 150px)); gap: 1.4rem; }
+.goal { text-align: center; }
+.goal-svg { width: 100%; max-width: 120px; display: block; margin: 0 auto 0.5rem; }
+.goal-bg { fill: #151d26; stroke: var(--line); stroke-width: 7; }
+.goal-fg { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray 0.6s; }
+.goal.done .goal-fg { stroke: var(--accent2); }
+.goal.done .goal-bg { fill: rgba(255,106,61,0.12); }
+.goal-big { fill: var(--ink); font-family: var(--display); font-weight: 800; font-size: 22px; text-anchor: middle; }
+.goal-small { fill: var(--muted); font-size: 10px; text-anchor: middle; }
+.goal b { display: block; font-size: 0.92rem; }
+.goal small { color: var(--muted); font-size: 0.78rem; }
+@media (max-width: 760px) { .goal-row { grid-template-columns: repeat(2, 1fr); } }
+
+.goal-tick { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.goal.behind small { color: var(--accent2); }
+.pyear { fill: none; stroke: #3a4552; stroke-width: 1.5; }
+.pyear.near { stroke: #8b98a8; stroke-width: 2; }
+.plabel { font-size: 10px; fill: #5b6776; }
+.plabel.near { fill: #c3ccd6; font-weight: 600; }
+.plabel.cur { fill: #ff6a3d; font-weight: 700; font-size: 11px; }

@@ -1,8 +1,9 @@
 # Run Log
 
-A free, simple website for your running, built from your own Strava data. It shows your totals, a year in review, training charts, personal records, your shoes, a searchable log of every activity, and trackers for big goals: a half marathon in every state, the World Marathon Majors, a bucket list, and the races you're planning next.
+A free, simple website for your running, built from your own Strava data. It shows your totals, a year in review, goals for the year, training charts with every past year for comparison, personal records, your shoes, your all-time totals, a log of your latest 50 runs, and trackers for big goals: a half marathon in every state, the World Marathon Majors, a bucket list, and the races you're planning next.
 
-- **No accounts, keys or servers.** It's plain HTML, CSS and JavaScript. Your data sits in one file, `data/activities.js`.
+- **No servers.** It's plain HTML, CSS and JavaScript. Your data sits in one file, `data/activities.js`.
+- **Optional auto refresh** every 2 days with GitHub Actions, using your own Strava API app. Your keys live in GitHub's secret store, never in the code.
 - **No maps.** It never stores GPS routes or start and end points.
 - **Free to host** on GitHub Pages, Netlify, or any web host. It also works when you just open `index.html` on your computer.
 - **About 20 minutes to set up.**
@@ -64,7 +65,11 @@ If you use Claude with the Strava connector turned on, open this folder in Claud
 
 This way also fills in your personal records and shoe mileage. Tell Claude never to save GPS routes or start and end points.
 
-**Option C: keep the sample data** while you try things out. You can run `python3 scripts/make_sample_data.py` to get fresh sample data at any time.
+**Option C: auto refresh from the Strava API**
+
+See [Auto refresh every 2 days](#auto-refresh-every-2-days) below. It downloads your last 12 months for you.
+
+**Option D: keep the sample data** while you try things out. You can run `python3 scripts/make_sample_data.py` to get fresh sample data at any time.
 
 ### 4. Make it yours
 
@@ -77,6 +82,7 @@ Every file below is plain text. Open it in any text editor, change it, save it a
 | `data/states.js` | Half marathons by state. Each race lights up its state on the map. DC counts too. |
 | `data/majors.js` | The World Marathon Majors you've finished, plus your bucket list marathons. |
 | `data/plan.js` | Races you're planning, shown on a timeline. Mark each one `idea`, `planned` or `booked`. |
+| `data/goals.js` | Your goals for the year: miles, a first marathon, a trail run each month, and halves in new states. Progress fills in from your data. |
 
 The sample goal files have made-up races. Replace them with your own, or empty a list (`[]`) to hide that section.
 
@@ -89,7 +95,29 @@ The sample goal files have made-up races. Replace them with your own, or empty a
 
 After a minute or two, your site's address shows at the top of that page.
 
-To update your site later, get a new Strava export (or ask Claude to refresh), run the script again, and upload the new `data/activities.js`.
+To update your site later, get a new Strava export (or ask Claude to refresh), run the script again, and upload the new `data/activities.js`. Or set up the auto refresh below.
+
+### 6. Auto refresh every 2 days (optional)
+
+A GitHub Action in `.github/workflows/refresh.yml` can download your latest Strava data every other day, rebuild `data/activities.js`, and commit it. GitHub Pages then updates your site. It does nothing until you add the three secrets below.
+
+1. **Make a Strava API app.** Go to [strava.com/settings/api](https://www.strava.com/settings/api). Give it any name and website, and set **Authorization Callback Domain** to `localhost`. Note the **Client ID** and **Client Secret**.
+2. **Get a refresh token, one time.** On your computer, run:
+
+   ```bash
+   python3 scripts/strava_auth.py
+   ```
+
+   Paste your Client ID and Secret, open the link it prints, click **Authorize**, and paste back the address you land on (it starts with `http://localhost` and won't load, which is fine). It prints your refresh token. It asks only for read access, and it leaves out activities you set to "Only you".
+3. **Add three secrets to your repository.** Go to **Settings → Secrets and variables → Actions → New repository secret** and add `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` and `STRAVA_REFRESH_TOKEN`.
+4. **Run it once.** Go to the **Actions** tab, pick **Refresh Strava data**, and click **Run workflow**. After that it runs on its own every 2 days.
+
+Good to know:
+
+- Your keys stay in GitHub's secret store. Never paste them into a file in this project.
+- It downloads the last 12 months and your shoes. Personal records aren't in the Strava API, so the **Records** section hides itself unless you add them another way (Option B).
+- GitHub pauses scheduled Actions in repositories with no activity for 60 days. Click **Run workflow** again to wake it up.
+- You can also run it on your own computer: set the three values as environment variables, then run `python3 scripts/fetch_strava.py` and `python3 scripts/build_data.py`.
 
 ---
 
@@ -102,7 +130,8 @@ Please read this before you put your site online.
 - **Activity titles and times can say a lot.** A title like "Run to Mom's house" or a run at the same time every day can hint at where you live or your routine. Use `--hide-names` if you want generic titles.
 - **Private Strava activities are included** in your export. If you have activities you set to "Only you" on Strava, look through `data/activities.js` before you publish, or delete those rows.
 - **Raw data stays on your computer.** The `export/` and `data/raw/` folders are in `.gitignore`, so git won't upload them.
-- **No passwords, tokens or keys** are used or stored anywhere in this project. Don't add any.
+- **No passwords, tokens or keys** are stored in this project. The optional auto refresh reads your Strava keys from GitHub's secret store. Don't put them in any file.
+- **Auto refresh publishes as it goes.** If you turn it on, each new activity shows on your site within 2 days, without you checking it first.
 - **Search engines:** the page tells search engines not to list it (`noindex`). Remove that line in `index.html` if you want it to be found.
 - **A public repository is public.** Anyone can see the files in a public GitHub repository, including `data/activities.js`.
 
@@ -117,6 +146,7 @@ This is a free, personal project shared as is, with no warranty. It is not made 
 ## License and credits
 
 - Code: MIT License. See `LICENSE`. You're free to use, change and share it.
+- Inspired by [pateltales/strava-run-site](https://github.com/pateltales/strava-run-site).
 - US map shapes: "Blank US Map (states only)" by Heitordp, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Blank_US_Map_(states_only).svg), CC0 1.0 (public domain).
 
 Made by [machine230](https://github.com/machine230). See it in action at [mayachar.fyi/running](https://mayachar.fyi/running/).

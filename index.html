@@ -13,6 +13,7 @@
 <script src="data/us-map.js"></script>
 <script src="data/majors.js"></script>
 <script src="data/plan.js"></script>
+<script src="data/goals.js"></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -21,13 +22,11 @@
     <a class="brand" href="#top">Run Log</a>
     <nav aria-label="Sections">
       <a href="#year" id="nav-year">2026</a>
-      <a href="#states">States</a>
-      <a href="#majors">Majors</a>
-      <a href="#plan">2027</a>
-      <a href="#halves">Halves</a>
+      <a href="#plan" id="nav-plan">2027</a>
+      <a href="#goals">Goals</a>
       <a href="#records" id="nav-records">Records</a>
-      <a href="#training">Training</a>
       <a href="#shoes">Shoes</a>
+      <a href="#training">Training</a>
       <a href="#photos" id="nav-photos">Photos</a>
       <a href="#log">Log</a>
     </nav>
@@ -76,8 +75,38 @@
   </div>
 </section>
 
+<!-- HALVES -->
+<section class="band alt" id="halves">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display">Half marathon club</h2>
+      <p id="halves-copy"></p>
+    </div>
+    <div class="stat-row small halves-stats" id="halves-stats"></div>
+    <div class="bibs" id="bibs"></div>
+  </div>
+</section>
+
+<!-- 2027 PLAN -->
+<section class="band" id="plan">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="display" id="plan-title">2027, penciled in</h2><p id="plan-copy"></p></div>
+    <div class="year-goals" id="year-goals" hidden></div>
+    <div class="plan-track" id="plan-track"></div>
+  </div>
+</section>
+
+<!-- GOALS -->
+<section class="band goals-head" id="goals">
+  <div class="wrap">
+    <h2 class="display">Goals</h2>
+    <p>The big ones: a half in every state, and the marathon majors.</p>
+    <div class="goal-chips"><a href="#states">50 states + DC</a><a href="#majors">Marathon majors</a></div>
+  </div>
+</section>
+
 <!-- STATES -->
-<section class="band" id="states">
+<section class="band alt" id="states">
   <div class="wrap">
     <div class="sec-head"><h2 class="display">50 states + DC, 13.1 at a time</h2><p id="states-copy"></p></div>
     <div class="states-top">
@@ -90,7 +119,7 @@
 </section>
 
 <!-- MAJORS -->
-<section class="band alt" id="majors">
+<section class="band" id="majors">
   <div class="wrap">
     <div class="sec-head"><h2 class="display">The majors</h2><p id="majors-copy"></p></div>
     <div class="majors-top">
@@ -108,27 +137,8 @@
   </div>
 </section>
 
-<!-- 2027 PLAN -->
-<section class="band" id="plan">
-  <div class="wrap">
-    <div class="sec-head"><h2 class="display" id="plan-title">2027, penciled in</h2><p id="plan-copy"></p></div>
-    <div class="plan-track" id="plan-track"></div>
-  </div>
-</section>
-
-<!-- HALVES -->
-<section class="band alt" id="halves">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 class="display">Half marathon club</h2>
-      <p id="halves-copy"></p>
-    </div>
-    <div class="bibs" id="bibs"></div>
-  </div>
-</section>
-
 <!-- RECORDS -->
-<section class="band" id="records">
+<section class="band alt" id="records">
   <div class="wrap">
     <div class="sec-head">
       <h2 class="display">Personal bests</h2>
@@ -143,16 +153,27 @@
   </div>
 </section>
 
-<!-- ADDED UP -->
-<section class="band" id="added">
+<!-- SHOES -->
+<section class="band" id="shoes">
   <div class="wrap">
-    <div class="sec-head"><h2 class="display">Every run, added up</h2><p>The last 12 months of running, put in other terms.</p></div>
+    <div class="sec-head"><h2 class="display">The shoe rack</h2><p id="shoes-copy"></p></div>
+    <h3 class="label">In the rotation</h3>
+    <div class="shoes" id="shoe-cards"></div>
+    <h3 class="label">Miles by brand, all time</h3>
+    <div id="brands"></div>
+  </div>
+</section>
+
+<!-- ADDED UP -->
+<section class="band alt" id="added">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="display">Every run, added up</h2></div>
     <div class="fun" id="fun"></div>
   </div>
 </section>
 
 <!-- TRAINING -->
-<section class="band alt" id="training">
+<section class="band" id="training">
   <div class="wrap">
     <div class="sec-head">
       <h2 class="display">Training</h2>
@@ -188,27 +209,8 @@
   </div>
 </section>
 
-<!-- SHOES -->
-<section class="band" id="shoes">
-  <div class="wrap">
-    <div class="sec-head"><h2 class="display">The shoe rack</h2><p id="shoes-copy"></p></div>
-    <h3 class="label">In the rotation</h3>
-    <div class="shoes" id="shoe-cards"></div>
-    <div class="split even">
-      <div>
-        <h3 class="label">Retired, by lifetime miles</h3>
-        <ol class="retired" id="retired"></ol>
-      </div>
-      <div>
-        <h3 class="label">Miles by brand, all time</h3>
-        <div id="brands"></div>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- PHOTOS -->
-<section class="band" id="photos">
+<section class="band alt" id="photos">
   <div class="wrap">
     <div class="sec-head"><h2 class="display">On the course</h2><p>Miles worth remembering.</p></div>
     <div class="photos" id="photo-grid"></div>
@@ -216,9 +218,9 @@
 </section>
 
 <!-- LOG -->
-<section class="band alt" id="log">
+<section class="band" id="log">
   <div class="wrap">
-    <div class="sec-head"><h2 class="display">The log</h2><p>Every activity in the data. Filter by sport, dates, or name.</p></div>
+    <div class="sec-head"><h2 class="display">The log</h2><p>The latest 50 runs. Filter by sport, dates, or name.</p></div>
     <form class="filters" onsubmit="return false">
       <label>Sport <select id="f-sport"></select></label>
       <label>From <input type="date" id="f-from"></label>
@@ -233,14 +235,12 @@
         <tbody id="hist"></tbody>
       </table>
     </div>
-    <button id="hist-more" class="ghost wide" hidden>Show more</button>
   </div>
 </section>
 
-
 </main>
 <footer class="foot wrap">
-  <p>Made with <a href="https://github.com/machine230/run-log" rel="noopener">Run Log</a>. Data from Strava. Not affiliated with Strava. US map shapes by Heitordp on <a href="https://commons.wikimedia.org/wiki/File:Blank_US_Map_(states_only).svg" rel="noopener">Wikimedia Commons</a> (public domain). No maps, routes, or start and end points are stored.</p>
+  <p>Made with <a href="https://github.com/machine230/run-log" rel="noopener">Run Log</a>. Inspired by <a href="https://github.com/pateltales/strava-run-site" rel="noopener">pateltales/strava-run-site</a>. Data from Strava. Not affiliated with Strava. US map shapes by Heitordp on <a href="https://commons.wikimedia.org/wiki/File:Blank_US_Map_(states_only).svg" rel="noopener">Wikimedia Commons</a> (public domain). No maps, routes, or start and end points are stored.</p>
 </footer>
 </body>
 </html>
